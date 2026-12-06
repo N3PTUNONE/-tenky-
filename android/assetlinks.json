@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.n3ptunone.uctenky",
+    "sha256_cert_fingerprints": ["83:CF:A8:D2:F7:1C:56:99:59:CA:EB:63:47:02:89:F8:7E:D0:AA:8E:D8:C5:E4:AE:3C:6C:21:83:9B:CA:D7:11"]
+  }
+}]

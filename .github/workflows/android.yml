@@ -1,0 +1,43 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Sestavit APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Zveřejnit v Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Uctenky.apk
+          if [ "$SIGNED" = "true" ]; then NOTE="Podepsáno trvalým klíčem."; else NOTE="Zkušební podpis – po přidání hesla ke klíči bude potřeba aplikaci jednou přeinstalovat (účtenky zůstanou)."; fi
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android Uctenky.apk --target "$GITHUB_SHA" --latest \
+            --title "Účtenky pro Android" \
+            --notes "Stáhněte Uctenky.apk v telefonu a otevřete ho. Aplikace se aktualizuje sama z webu, APK stačí nainstalovat jednou. $NOTE"

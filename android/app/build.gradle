@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Podpisový klíč je v repozitáři zašifrovaný heslem; heslo je jen v GitHub secret ANDROID_KEYSTORE_PASSWORD.
+def keystorePassword = System.getenv('KEYSTORE_PASSWORD')
+
+android {
+    namespace 'io.github.n3ptunone.uctenky'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.n3ptunone.uctenky'
+        minSdk 21
+        targetSdk 35
+        versionCode 3
+        versionName '0.3'
+    }
+
+    signingConfigs {
+        if (keystorePassword) {
+            release {
+                storeFile file('uctenky.keystore')
+                storePassword keystorePassword
+                keyAlias 'uctenky'
+                keyPassword keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Bez hesla se APK podepíše zkušebním klíčem, aby šlo aspoň vyzkoušet.
+            signingConfig keystorePassword ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
