@@ -1,0 +1,220 @@
+// Záloha na Google Disk. Aplikace má oprávnění jen „drive.file“:
+// vidí a mění pouze soubory, které sama vytvořila (složku „Účtenky“), nic jiného na Disku.
+import { db } from './db.js';
+
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const API = 'https://www.googleapis.com/drive/v3';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
+const FOLDER_NAME = 'Účtenky';
+const INDEX_NAME = 'uctenky.json';
+
+let token = null; // { access_token, expires_at }
+let tokenClient = null;
+let gisPromise = null;
+
+function loadGis() {
+  if (!gisPromise) {
+    gisPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.onload = resolve;
+      s.onerror = () => { gisPromise = null; reject(new Error('Nepodařilo se spojit s Googlem. Jste online?')); };
+      document.head.appendChild(s);
+    });
+  }
+  return gisPromise;
+}
+
+export async function getClientId() {
+  return (await db.getMeta('googleClientId')) || '';
+}
+
+export async function setClientId(id) {
+  await db.setMeta('googleClientId', id.trim());
+  tokenClient = null;
+}
+
+export async function isConnected() {
+  return Boolean(await db.getMeta('driveConnected'));
+}
+
+async function loadToken() {
+  if (token && token.expires_at > Date.now() + 60_000) return token;
+  const saved = await db.getMeta('driveToken');
+  if (saved && saved.expires_at > Date.now() + 60_000) token = saved;
+  return token && token.expires_at > Date.now() + 60_000 ? token : null;
+}
+
+export async function hasValidToken() {
+  return Boolean(await loadToken());
+}
+
+/** Přihlášení ke Googlu. Musí se volat z klepnutí uživatele (otevírá okno Googlu). */
+export async function connect({ silent = false } = {}) {
+  const clientId = await getClientId();
+  if (!clientId) throw new Error('Nejdřív v Nastavení vložte Google Client ID.');
+  await loadGis();
+  return new Promise((resolve, reject) => {
+    tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: SCOPE,
+      callback: async (resp) => {
+        if (resp.error) { reject(new Error('Přihlášení se nepovedlo: ' + resp.error)); return; }
+        token = { access_token: resp.access_token, expires_at: Date.now() + (resp.expires_in - 30) * 1000 };
+        await db.setMeta('driveToken', token);
+        await db.setMeta('driveConnected', true);
+        resolve(true);
+      },
+      error_callback: (err) => reject(new Error(err?.type === 'popup_closed' ? 'Okno přihlášení bylo zavřeno.' : 'Přihlášení se nepovedlo.')),
+    });
+    tokenClient.requestAccessToken({ prompt: silent ? '' : 'consent' });
+  });
+}
+
+export async function disconnect() {
+  const t = await loadToken();
+  if (t && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(t.access_token, () => {});
+  token = null;
+  await db.setMeta('driveToken', null);
+  await db.setMeta('driveConnected', false);
+  await db.setMeta('driveFolderId', null);
+  await db.setMeta('driveIndexId', null);
+}
+
+async function api(url, opts = {}) {
+  const t = await loadToken();
+  if (!t) throw Object.assign(new Error('Je potřeba se znovu přihlásit ke Googlu.'), { needsLogin: true });
+  const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + t.access_token } });
+  if (res.status === 401) {
+    token = null;
+    await db.setMeta('driveToken', null);
+    throw Object.assign(new Error('Přihlášení vypršelo.'), { needsLogin: true });
+  }
+  if (!res.ok && res.status !== 404) throw new Error(`Google Disk odpověděl chybou ${res.status}`);
+  return res;
+}
+
+async function findInFolder(name, folderId, mime) {
+  const q = [`name = '${name.replace(/'/g, "\\'")}'`, 'trashed = false'];
+  if (folderId) q.push(`'${folderId}' in parents`);
+  if (mime) q.push(`mimeType = '${mime}'`);
+  const res = await api(`${API}/files?q=${encodeURIComponent(q.join(' and '))}&fields=files(id,name)&spaces=drive`);
+  const data = await res.json();
+  return data.files?.[0]?.id || null;
+}
+
+async function ensureFolder() {
+  let id = await db.getMeta('driveFolderId');
+  if (id) {
+    const res = await api(`${API}/files/${id}?fields=id,trashed`);
+    if (res.ok && !(await res.json()).trashed) return id;
+  }
+  id = await findInFolder(FOLDER_NAME, null, 'application/vnd.google-apps.folder');
+  if (!id) {
+    const res = await api(`${API}/files?fields=id`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }),
+    });
+    id = (await res.json()).id;
+  }
+  await db.setMeta('driveFolderId', id);
+  return id;
+}
+
+async function uploadNew(name, blob, folderId) {
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify({ name, parents: [folderId] })], { type: 'application/json' }));
+  form.append('file', blob);
+  const res = await api(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', body: form });
+  return (await res.json()).id;
+}
+
+async function updateContent(fileId, blob) {
+  const res = await api(`${UPLOAD}/files/${fileId}?uploadType=media&fields=id`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': blob.type },
+    body: blob,
+  });
+  return res.ok;
+}
+
+function fileName(r) {
+  const date = r.date || 'bez-data';
+  const merchant = (r.merchant || 'uctenka').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  return `${date}_${merchant}_${r.id.slice(0, 8)}.${r.fileType === 'application/pdf' ? 'pdf' : 'jpg'}`;
+}
+
+/**
+ * Nahraje změny na Disk: nové originály, smazané odstraní a přepíše seznam uctenky.json.
+ * Vrací počet nahraných souborů.
+ */
+export async function sync(onProgress = () => {}) {
+  const folderId = await ensureFolder();
+  const receipts = await db.allReceipts();
+  let uploaded = 0;
+
+  for (const r of receipts) {
+    if (r.fileId && !r.driveFileId) {
+      const file = await db.getFile(r.fileId);
+      if (!file) continue;
+      onProgress(`Nahrávám ${++uploaded}…`);
+      r.driveFileId = await uploadNew(fileName(r), file.blob, folderId);
+      await db.putReceipt(r);
+    }
+  }
+
+  const pendingDeletes = (await db.getMeta('drivePendingDeletes')) || [];
+  for (const id of pendingDeletes) {
+    await api(`${API}/files/${id}`, { method: 'DELETE' }).catch(() => {});
+  }
+  await db.setMeta('drivePendingDeletes', []);
+
+  const index = new Blob([JSON.stringify({
+    app: 'uctenky', version: 1, exportedAt: new Date().toISOString(),
+    receipts: receipts.map(({ thumb, _idx, ...rest }) => rest),
+  }, null, 1)], { type: 'application/json' });
+
+  let indexId = await db.getMeta('driveIndexId');
+  if (!indexId) indexId = await findInFolder(INDEX_NAME, folderId);
+  if (!indexId || !(await updateContent(indexId, index).catch(() => false))) {
+    indexId = await uploadNew(INDEX_NAME, index, folderId);
+  }
+  await db.setMeta('driveIndexId', indexId);
+  await db.setMeta('driveLastSync', Date.now());
+  await db.setMeta('driveDirty', false);
+  return uploaded;
+}
+
+export async function markDeleted(driveFileId) {
+  if (!driveFileId) return;
+  const list = (await db.getMeta('drivePendingDeletes')) || [];
+  list.push(driveFileId);
+  await db.setMeta('drivePendingDeletes', list);
+}
+
+/** Stáhne zálohu z Disku do telefonu (doplní chybějící účtenky, existující nepřepíše). */
+export async function restore(onProgress = () => {}, makeThumb) {
+  const folderId = await ensureFolder();
+  const indexId = await findInFolder(INDEX_NAME, folderId);
+  if (!indexId) throw new Error('Na Disku zatím žádná záloha není.');
+  const data = await (await api(`${API}/files/${indexId}?alt=media`)).json();
+  const existing = new Set((await db.allReceipts()).map((r) => r.id));
+  let restored = 0;
+  for (const r of data.receipts || []) {
+    if (existing.has(r.id)) continue;
+    onProgress(`Obnovuji ${++restored}…`);
+    if (r.driveFileId && r.fileId) {
+      const res = await api(`${API}/files/${r.driveFileId}?alt=media`);
+      if (res.ok) {
+        const blob = new Blob([await res.arrayBuffer()], { type: r.fileType || 'image/jpeg' });
+        await db.putFile(r.fileId, blob);
+        if (makeThumb) r.thumb = await makeThumb(blob).catch(() => null);
+      }
+    }
+    await db.putReceipt(r);
+  }
+  await db.setMeta('driveIndexId', indexId);
+  return restored;
+}
