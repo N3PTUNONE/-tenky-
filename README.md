@@ -55,6 +55,17 @@ První rozpoznání textu chvíli trvá (stahuje se ~10 MB jazykových dat), pak
 Client ID není tajné heslo, je v pořádku, že je uložené v aplikaci.
 Přihlášení ke Googlu platí hodinu. Když vyprší, aplikace ukáže lištu „Záloha čeká“ – stačí na ni klepnout.
 
+## Android (APK)
+
+APK se sestaví samo přes GitHub Actions při každé změně ve složce `android/` a objeví se v
+[Releases](https://github.com/N3PTUNONE/-tenky-/releases/tag/android) jako `Uctenky.apk`.
+Je to tenký obal (Trusted Web Activity) kolem webové verze, takže se aplikace aktualizuje sama z webu.
+
+- **Trvalý podpis:** v GitHubu *Settings → Secrets and variables → Actions → New repository secret*,
+  název `ANDROID_KEYSTORE_PASSWORD`, hodnota = heslo ke klíči (máte ho mimo repozitář). Bez něj se APK podepíše zkušebním klíčem.
+- **Bez adresního řádku:** soubor `android/assetlinks.json` nahrajte do repozitáře `N3PTUNONE.github.io`
+  jako `.well-known/assetlinks.json` (a zapněte v něm GitHub Pages).
+
 ## Bezpečnost
 
 - Účtenky jsou uložené jen ve vašem telefonu a na vašem Google Disku. Žádný jiný server je nevidí.
