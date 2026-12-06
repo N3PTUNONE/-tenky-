@@ -2,11 +2,19 @@
 
 Webová aplikace (PWA) pro iPhone i Android na ukládání a vyhledávání účtenek.
 
-- **Přidání účtenky:** vyfocení, výběr z fotek, soubor (PDF nebo obrázek, např. uložený z e-mailu), nebo ruční zadání.
-- **Automatické rozpoznání:** text se přečte přímo v telefonu (Tesseract, čeština + angličtina; u PDF z e-shopů se text čte rovnou). Aplikace sama doplní prodejce, IČO, datum nákupu, celkovou částku, měnu, položky a kategorii. Vše jde ručně opravit a doplnit poznámku a štítky.
+- **Přidání účtenky:** vyfocení, výběr z fotek, soubor (PDF, faktura, e-mail `.eml`, HTML, e-faktura ISDOC), vložení textu z e-mailu, nebo ruční zadání.
+- **Dlouhé účtenky:** vyfoťte je po částech (nebo vyberte více fotek najednou). Text se spojí, opakující se řádky na hranici fotek se vezmou jen jednou.
+- **Kontrola kvality:** rozmazanou nebo tmavou fotku aplikace odmítne a požádá o novou (jde ji i přesto použít).
+- **Automatické rozpoznání:** text se přečte přímo v telefonu (Tesseract, čeština + angličtina; fotka se ořízne na papír a vyrovná se stín). U PDF z e-shopů se text čte rovnou. Aplikace doplní prodejce, IČO, číslo dokladu, datum nákupu (u faktur DUZP), celkovou částku (i z QR platby), měnu, položky a kategorii. U faktur bere dodavatele, ne odběratele.
+- **Úspora místa:** fotky se ukládají zmenšené (max. 1600 px, JPEG obvykle do 400 kB).
 - **Vyhledávání:** stačí napsat cokoli – název zboží, prodejce, částku („2490“ nebo „128,50“), datum, měsíc („březen“), poznámku nebo štítek. Diakritika ani velká písmena nevadí.
+- **Přehled útrat:** útrata za měsíc, posledních 6 měsíců, podle kategorií a nejčastější obchody.
+- **Sdílení:** odkaz a QR kód na aplikaci; přeposlání účtenky (fotka/PDF + rozpoznané údaje) přes Zprávy, Mail, WhatsApp…
 - **Záloha:** automaticky na Google Disk do složky „Účtenky“, ruční záloha do souboru, export do CSV (Excel).
 - **Offline:** funguje i bez internetu, data jsou uložená v telefonu.
+
+**Faktura nebo účtenka z e-mailu na iPhonu:** PDF přílohu podržte → *Uložit do Souborů* → v aplikaci *Soubor*.
+Když e-mail přílohu nemá (potvrzení objednávky v textu), zkopírujte text e-mailu a v aplikaci zvolte *Z e-mailu*.
 
 ## Instalace na iPhone
 
@@ -16,8 +24,7 @@ Webová aplikace (PWA) pro iPhone i Android na ukládání a vyhledávání úč
 
 První rozpoznání textu chvíli trvá (stahuje se ~10 MB jazykových dat), pak už funguje i offline.
 
-**Účtenka z e-mailu:** v Mailu podržte přílohu → *Uložit do Souborů*, pak v aplikaci *+ → Vybrat soubor*.
-(Přímé „Sdílet do Účtenky“ iPhone webovým aplikacím nedovoluje. Na Androidu to funguje.)
+(Přímé „Sdílet do Účtenky“ z jiné aplikace iPhone webovým aplikacím nedovoluje. Na Androidu to funguje.)
 
 ## Nastavení zálohy na Google Disk (jednorázově, zdarma)
 
@@ -48,7 +55,7 @@ Přihlášení ke Googlu platí hodinu. Když vyprší, aplikace ukáže lištu 
 
 ## Pro vývojáře
 
-Čisté HTML/CSS/JS bez sestavování. Knihovny jsou ve `vendor/` (tesseract.js 7, pdf.js 5, licence Apache 2.0).
+Čisté HTML/CSS/JS bez sestavování. Knihovny jsou ve `vendor/` (tesseract.js 7 a pdf.js 5 – Apache 2.0, qrcode-generator – MIT).
 
 ```bash
 npx http-server -p 8080       # spuštění lokálně

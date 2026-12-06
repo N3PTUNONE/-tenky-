@@ -89,3 +89,79 @@ test('Vyhledávání bez diakritiky a podle částky', () => {
   assert.deepEqual(search(list, 'brezen').map((r) => r.id), [2]);
   assert.equal(search(list, '').length, 2);
 });
+
+test('Lidl z OCR – K PLATBĚ, množství na dalším řádku, sleva', () => {
+  const r = parseReceipt(`LIDL Česká republika v.0.S.
+Nárožní 1359/11, Praha 5
+IČ: 26178541 DIČ: CZ26178541
+Rohlík tukový           2,90 B
+5 x 2,90
+Pečivo celkem          14,50 B
+Mléko trv. 1,5%         19,90 B
+Kuřecí prsní řízky     129,9O B
+Sleva Lidl Plus        -10,00 A
+K PLATBĚ            422,90
+Platební karta         422,90
+A 21% 168,51  35,39
+19.11.2026 17:32  Pokl.3`, now);
+  assert.equal(r.merchant, 'Lidl');
+  assert.equal(r.total, 422.9);
+  assert.equal(r.items[0].quantity, 5);
+  assert.deepEqual(r.items.map((i) => i.price), [2.9, 19.9, 129.9, -10]);
+});
+
+test('Faktura: dodavatel, ne odběratel; DUZP; číslo faktury', () => {
+  const r = parseReceipt(`FAKTURA - DAŇOVÝ DOKLAD č. 2026110045
+Dodavatel:
+Instalatérství Dvořák s.r.o.
+Polní 8, 602 00 Brno
+IČ: 11223344  DIČ: CZ11223344
+Odběratel:
+Jan Novák
+Lipová 3, Praha
+IČ: 99887766
+Datum vystavení: 20.11.2026
+Datum uskutečnění zdanitelného plnění: 18.11.2026
+Datum splatnosti: 04.12.2026
+Oprava baterie          1   1 500,00   21 %   1 815,00
+Materiál                1     400,00   21 %     484,00
+Celkem bez DPH                          1 900,00
+Celkem k úhradě                         2 299,00 Kč`, now);
+  assert.equal(r.merchant, 'Instalatérství Dvořák s.r.o.');
+  assert.equal(r.ico, '11223344');
+  assert.equal(r.date, '2026-11-18');
+  assert.equal(r.total, 2299);
+  assert.equal(r.invoiceNumber, '2026110045');
+  assert.deepEqual(r.items.map((i) => i.name), ['Oprava baterie', 'Materiál']);
+  assert.equal(r.items.length, 2);
+});
+
+test('E-mail s potvrzením objednávky', () => {
+  const r = parseReceipt(`Pizzerie U Mostu <objednavky@pizzeriaumostu.cz>
+Potvrzení objednávky č. 55821
+Datum: 3. 12. 2026
+Pizza Margherita 189,00 Kč
+Tiramisu 89,00 Kč
+Celkem zaplaceno 278,00 Kč`, now);
+  assert.equal(r.merchant, 'Pizzerie U Mostu');
+  assert.equal(r.total, 278);
+  assert.equal(r.date, '2026-12-03');
+  assert.equal(r.items.length, 2);
+  assert.equal(r.category, 'restaurace');
+});
+
+test('QR platba na faktuře', () => {
+  const r = parseReceipt(`Dodavatel: Firma ABC s.r.o.
+SPD*1.0*ACC:CZ6508000000192000145399*AM:4840.00*CC:CZK*X-VS:2026001
+Celkem 4 000,00`, now);
+  assert.equal(r.total, 4840);
+  assert.equal(r.merchant, 'Firma ABC s.r.o.');
+});
+
+test('Spojení více fotek s překryvem', async () => {
+  const { joinPages } = await import('../js/parser.js');
+  const a = 'LIDL\nRohlík 2,90\nMléko 19,90\nEidam 34,90';
+  const b = 'Mléko 19,90\nEidam  34,90\nK PLATBĚ 57,70';
+  assert.equal(joinPages([a, b]), 'LIDL\nRohlík 2,90\nMléko 19,90\nEidam 34,90\nK PLATBĚ 57,70');
+  assert.equal(joinPages(['x 1', 'y 2']), 'x 1\ny 2');
+});

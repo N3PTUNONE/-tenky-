@@ -139,11 +139,12 @@ async function updateContent(fileId, blob) {
   return res.ok;
 }
 
-function fileName(r) {
+function fileName(r, i, type) {
   const date = r.date || 'bez-data';
   const merchant = (r.merchant || 'uctenka').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-  return `${date}_${merchant}_${r.id.slice(0, 8)}.${r.fileType === 'application/pdf' ? 'pdf' : 'jpg'}`;
+  const ext = type === 'application/pdf' ? 'pdf' : type === 'text/plain' ? 'txt' : 'jpg';
+  return `${date}_${merchant}_${r.id.slice(0, 8)}${i ? '_' + (i + 1) : ''}.${ext}`;
 }
 
 /**
@@ -156,13 +157,21 @@ export async function sync(onProgress = () => {}) {
   let uploaded = 0;
 
   for (const r of receipts) {
-    if (r.fileId && !r.driveFileId) {
-      const file = await db.getFile(r.fileId);
+    let changed = false;
+    if (!r.files) {
+      r.files = r.fileId ? [{ id: r.fileId, type: r.fileType, driveFileId: r.driveFileId, thumb: r.thumb }] : [];
+      delete r.fileId; delete r.fileType; delete r.driveFileId;
+      changed = true;
+    }
+    for (const [i, f] of (r.files || []).entries()) {
+      if (f.driveFileId) continue;
+      const file = await db.getFile(f.id);
       if (!file) continue;
       onProgress(`Nahrávám ${++uploaded}…`);
-      r.driveFileId = await uploadNew(fileName(r), file.blob, folderId);
-      await db.putReceipt(r);
+      f.driveFileId = await uploadNew(fileName(r, i, file.blob.type), file.blob, folderId);
+      changed = true;
     }
+    if (changed) await db.putReceipt(r);
   }
 
   const pendingDeletes = (await db.getMeta('drivePendingDeletes')) || [];
@@ -172,8 +181,8 @@ export async function sync(onProgress = () => {}) {
   await db.setMeta('drivePendingDeletes', []);
 
   const index = new Blob([JSON.stringify({
-    app: 'uctenky', version: 1, exportedAt: new Date().toISOString(),
-    receipts: receipts.map(({ thumb, _idx, ...rest }) => rest),
+    app: 'uctenky', version: 2, exportedAt: new Date().toISOString(),
+    receipts: receipts.map(({ _idx, ...rest }) => ({ ...rest, files: (rest.files || []).map(({ thumb, ...f }) => f) })),
   }, null, 1)], { type: 'application/json' });
 
   let indexId = await db.getMeta('driveIndexId');
@@ -203,15 +212,20 @@ export async function restore(onProgress = () => {}, makeThumb) {
   const existing = new Set((await db.allReceipts()).map((r) => r.id));
   let restored = 0;
   for (const r of data.receipts || []) {
-    if (existing.has(r.id)) continue;
+    if (typeof r.id !== 'string' || existing.has(r.id)) continue;
     onProgress(`Obnovuji ${++restored}…`);
-    if (r.driveFileId && r.fileId) {
-      const res = await api(`${API}/files/${r.driveFileId}?alt=media`);
-      if (res.ok) {
-        const blob = new Blob([await res.arrayBuffer()], { type: r.fileType || 'image/jpeg' });
-        await db.putFile(r.fileId, blob);
-        if (makeThumb) r.thumb = await makeThumb(blob).catch(() => null);
-      }
+    // záloha verze 1: jeden soubor
+    if (!r.files) {
+      r.files = r.fileId ? [{ id: r.fileId, type: r.fileType, driveFileId: r.driveFileId }] : [];
+      delete r.fileId; delete r.fileType; delete r.driveFileId; delete r.thumb;
+    }
+    for (const f of r.files) {
+      if (!f.driveFileId || typeof f.id !== 'string') continue;
+      const res = await api(`${API}/files/${encodeURIComponent(f.driveFileId)}?alt=media`);
+      if (!res.ok) continue;
+      const blob = new Blob([await res.arrayBuffer()], { type: f.type || 'image/jpeg' });
+      await db.putFile(f.id, blob);
+      if (makeThumb) f.thumb = await makeThumb(blob).catch(() => null);
     }
     await db.putReceipt(r);
   }
