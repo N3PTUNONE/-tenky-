@@ -1,11 +1,12 @@
 // Service worker: aplikace funguje offline. Knihovny pro OCR se uloží při prvním použití.
-const VERSION = 'v2';
+const VERSION = 'v4';
 const SHELL = `uctenky-shell-${VERSION}`;
 const VENDOR = 'uctenky-vendor-v1';
 const SHELL_FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/db.js', 'js/parser.js', 'js/search.js', 'js/categorizer.js', 'js/text.js', 'js/ocr.js', 'js/drive.js',
-  'js/ui.js', 'js/icons.js', 'js/isdoc.js',
+  'js/ui.js', 'js/icons.js', 'js/isdoc.js', 'js/lock.js', 'js/zip.js', 'js/features.js', 'js/i18n.js',
+  'js/i18n-data.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 

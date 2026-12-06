@@ -1,6 +1,7 @@
 // Fulltextové vyhledávání: všechna slova musí sedět, bez ohledu na diakritiku a velikost písmen.
 import { normalize } from './text.js';
 import { categoryById } from './categorizer.js';
+import { monthName } from './i18n.js';
 
 const MONTHS = ['leden', 'unor', 'brezen', 'duben', 'kveten', 'cerven', 'cervenec', 'srpen', 'zari', 'rijen', 'listopad', 'prosinec'];
 
@@ -9,7 +10,7 @@ export function searchIndex(r) {
   for (const it of r.items || []) parts.push(it.name);
   if (r.date) {
     const [y, m, d] = r.date.split('-').map(Number);
-    parts.push(`${d}.${m}.${y}`, `${d}. ${m}. ${y}`, String(y), MONTHS[m - 1]);
+    parts.push(`${d}.${m}.${y}`, `${d}. ${m}. ${y}`, String(y), MONTHS[m - 1], monthName(m));
   }
   if (r.total != null) {
     const fixed = r.total.toFixed(2);

@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // Drobné stavební kameny UI. Text se vkládá vždy jako text, nikdy jako HTML (ochrana proti XSS z OCR / e-mailů).
 
 export function h(tag, attrs = {}, ...children) {
@@ -19,9 +20,9 @@ export function h(tag, attrs = {}, ...children) {
 
 export function toast(msg, ms = 2600) {
   document.querySelector('.toast')?.remove();
-  const t = h('div', { class: 'toast', role: 'status' }, msg);
-  document.body.append(t);
-  setTimeout(() => t.remove(), ms);
+  const el = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(el);
+  setTimeout(() => el.remove(), ms);
 }
 
 export function busy(msg) {
@@ -65,7 +66,7 @@ export function sheet(title, options) {
           options.map((o) => h('button', { class: 'sheet-btn', onclick: () => { close(o.value); o.action?.(); } },
             h('span', { class: 'sheet-ico' }, o.icon),
             h('span', { class: 'sheet-txt' }, h('strong', {}, o.label), o.hint ? h('small', {}, o.hint) : null)))),
-        h('button', { class: 'sheet-cancel', onclick: () => close(null) }, 'Zrušit')));
+        h('button', { class: 'sheet-cancel', onclick: () => close(null) }, t('Zrušit'))));
     document.body.append(wrap);
   });
 }

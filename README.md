@@ -12,6 +12,17 @@ Webová aplikace (PWA) pro iPhone i Android na ukládání a vyhledávání úč
 - **Sdílení:** odkaz a QR kód na aplikaci; přeposlání účtenky (fotka/PDF + rozpoznané údaje) přes Zprávy, Mail, WhatsApp…
 - **Záloha:** automaticky na Google Disk do složky „Účtenky“, ruční záloha do souboru, export do CSV (Excel).
 - **Offline:** funguje i bez internetu, data jsou uložená v telefonu.
+- **Záruky:** u každé účtenky se nastaví záruka (elektronika 24 měsíců automaticky), aplikace upozorní na brzy končící záruky.
+- **Zámek aplikace:** PIN a volitelně Face ID / otisk prstu, zamknutí po odchodu z aplikace.
+- **Export pro účetní:** jeden ZIP se všemi fotkami a PDF za měsíc/rok a tabulkou pro Excel.
+- **Rozpočty:** měsíční limit pro každou kategorii, upozornění při 80 % a při překročení.
+- **Duplicity:** při ukládání aplikace pozná, že stejnou účtenku už máte.
+- **Filtry:** období, částka, štítek, řazení, jen zboží v záruce.
+- **Historie cen:** klepnutím na položku uvidíte, kolik stála v jiných obchodech.
+- **Předplatné:** aplikace najde pravidelné platby a spočítá roční náklady.
+- **Vrácené zboží:** vrácené položky nebo celý nákup se odečtou z útraty.
+- **Sdílená domácnost:** dva telefony se stejným Google účtem si účtenky slučují a u každé je vidět, kdo ji přidal.
+- **Jazyky:** čeština, slovenština, angličtina, němčina a ukrajinština (Nastavení → Jazyk).
 
 **Faktura nebo účtenka z e-mailu na iPhonu:** PDF přílohu podržte → *Uložit do Souborů* → v aplikaci *Soubor*.
 Když e-mail přílohu nemá (potvrzení objednávky v textu), zkopírujte text e-mailu a v aplikaci zvolte *Z e-mailu*.

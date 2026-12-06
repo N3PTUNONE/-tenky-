@@ -1,19 +1,20 @@
 // Kategorie a známí prodejci. Vše běží v telefonu, bez internetu.
 import { normalize } from './text.js';
+import { t } from './i18n.js';
 
 export const CATEGORIES = [
-  { id: 'potraviny', name: 'Potraviny', icon: '🛒' },
-  { id: 'drogerie', name: 'Drogerie', icon: '🧴' },
-  { id: 'restaurace', name: 'Restaurace a kavárny', icon: '🍽️' },
-  { id: 'phm', name: 'Pohonné hmoty', icon: '⛽' },
-  { id: 'elektronika', name: 'Elektronika', icon: '💻' },
-  { id: 'dum', name: 'Dům a zahrada', icon: '🏠' },
-  { id: 'obleceni', name: 'Oblečení a obuv', icon: '👕' },
-  { id: 'lekarna', name: 'Lékárna a zdraví', icon: '💊' },
-  { id: 'doprava', name: 'Doprava', icon: '🚆' },
-  { id: 'sport', name: 'Sport a volný čas', icon: '⚽' },
-  { id: 'sluzby', name: 'Služby', icon: '🔧' },
-  { id: 'ostatni', name: 'Ostatní', icon: '🧾' },
+  { id: 'potraviny', cs: 'Potraviny', icon: '🛒', get name() { return t(this.cs); } },
+  { id: 'drogerie', cs: 'Drogerie', icon: '🧴', get name() { return t(this.cs); } },
+  { id: 'restaurace', cs: 'Restaurace a kavárny', icon: '🍽️', get name() { return t(this.cs); } },
+  { id: 'phm', cs: 'Pohonné hmoty', icon: '⛽', get name() { return t(this.cs); } },
+  { id: 'elektronika', cs: 'Elektronika', icon: '💻', get name() { return t(this.cs); } },
+  { id: 'dum', cs: 'Dům a zahrada', icon: '🏠', get name() { return t(this.cs); } },
+  { id: 'obleceni', cs: 'Oblečení a obuv', icon: '👕', get name() { return t(this.cs); } },
+  { id: 'lekarna', cs: 'Lékárna a zdraví', icon: '💊', get name() { return t(this.cs); } },
+  { id: 'doprava', cs: 'Doprava', icon: '🚆', get name() { return t(this.cs); } },
+  { id: 'sport', cs: 'Sport a volný čas', icon: '⚽', get name() { return t(this.cs); } },
+  { id: 'sluzby', cs: 'Služby', icon: '🔧', get name() { return t(this.cs); } },
+  { id: 'ostatni', cs: 'Ostatní', icon: '🧾', get name() { return t(this.cs); } },
 ];
 
 export const categoryById = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES.at(-1);

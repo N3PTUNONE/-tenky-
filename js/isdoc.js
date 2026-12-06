@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // Česká e-faktura ISDOC (XML). Údaje jsou strukturované, takže se nemusí nic odhadovat.
 const first = (el, name) => el?.getElementsByTagNameNS('*', name)[0] || null;
 const text = (el, name) => first(el, name)?.textContent.trim() || '';
@@ -8,7 +9,7 @@ const num = (s) => {
 
 export function parseIsdoc(xml) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('Soubor ISDOC je poškozený.');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error(t('Soubor ISDOC je poškozený.'));
   const inv = first(doc, 'Invoice');
   const supplier = first(first(inv, 'AccountingSupplierParty'), 'Party');
   const merchant = text(first(supplier, 'PartyName'), 'Name');

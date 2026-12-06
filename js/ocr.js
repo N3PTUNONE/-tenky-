@@ -1,5 +1,6 @@
 // Zpracování souboru: zmenšení fotky, náhled, rozpoznání textu (Tesseract) a čtení PDF (pdf.js).
 // Vše běží v telefonu; knihovny i jazyková data jsou součástí aplikace.
+import { t } from './i18n.js';
 
 const abs = (p) => new URL(p, location.href).href;
 let workerPromise = null;
@@ -28,7 +29,7 @@ function loadScript(src) {
     const s = document.createElement('script');
     s.src = src;
     s.onload = resolve;
-    s.onerror = () => reject(new Error('Nepodařilo se načíst ' + src));
+    s.onerror = () => reject(new Error(t('Nepodařilo se načíst ') + src));
     document.head.appendChild(s);
   });
 }
@@ -38,7 +39,7 @@ function loadImage(blob) {
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Obrázek nejde otevřít')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t('Obrázek nejde otevřít'))); };
     img.src = url;
   });
 }
@@ -232,8 +233,8 @@ function pdfTextToLines(items) {
 
 function setProgress(onProgress) {
   progressCb = (m) => {
-    if (m.status === 'recognizing text') onProgress(`Čtu text… ${Math.round(m.progress * 100)} %`);
-    else if (/load|initializ/.test(m.status)) onProgress('Připravuji rozpoznávání textu…');
+    if (m.status === 'recognizing text') onProgress(t("Čtu text… {0} %", [Math.round(m.progress * 100)]));
+    else if (/load|initializ/.test(m.status)) onProgress(t('Připravuji rozpoznávání textu…'));
   };
 }
 
@@ -242,7 +243,7 @@ const isTextLike = (file) =>
   /^(text\/|message\/rfc822|application\/(xml|json))/.test(file.type) || /\.(txt|html?|eml|isdoc|xml)$/i.test(file.name || '');
 
 async function processPdf(file, onProgress) {
-  onProgress('Otevírám PDF…');
+  onProgress(t('Otevírám PDF…'));
   const pdfjs = await getPdfjs();
   const buf = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: buf.slice(0) }).promise;
@@ -340,24 +341,24 @@ export async function processFile(file, onProgress = () => {}, { force = false }
   if (isPdf(file)) return processPdf(file, onProgress);
   if (isTextLike(file)) return processTextFile(file);
 
-  onProgress('Kontroluji fotku…');
+  onProgress(t('Kontroluji fotku…'));
   const img = await loadImage(file);
   const full = drawScaled(img, img.naturalWidth, img.naturalHeight, 3000);
   const quality = measureQuality(full);
   if (!force) {
     if (quality.sharpness < SHARP_REJECT) {
-      throw new QualityError('blurry', 'Fotka je rozmazaná. Vyfoťte účtenku znovu – podržte telefon v klidu a nechte ho zaostřit.', quality);
+      throw new QualityError('blurry', t('Fotka je rozmazaná. Vyfoťte účtenku znovu – podržte telefon v klidu a nechte ho zaostřit.'), quality);
     }
     if (quality.brightness < 55) {
-      throw new QualityError('dark', 'Fotka je příliš tmavá. Vyfoťte účtenku znovu na světle.', quality);
+      throw new QualityError('dark', t('Fotka je příliš tmavá. Vyfoťte účtenku znovu na světle.'), quality);
     }
   }
   const { text, confidence } = await ocrCanvas(full);
   quality.confidence = confidence;
   if (!force && (confidence < 45 || (quality.sharpness < SHARP_DOUBT && confidence < 60))) {
-    throw new QualityError('unreadable', 'Text na fotce nejde spolehlivě přečíst. Zkuste fotku ostřejší, zblízka a bez odlesků.', quality);
+    throw new QualityError('unreadable', t('Text na fotce nejde spolehlivě přečíst. Zkuste fotku ostřejší, zblízka a bez odlesků.'), quality);
   }
-  onProgress('Ukládám zmenšenou fotku…');
+  onProgress(t('Ukládám zmenšenou fotku…'));
   const blob = await compressForStorage(full);
   const thumb = drawScaled(full, full.width, full.height, 360).toDataURL('image/jpeg', 0.7);
   return { blob, type: 'image/jpeg', thumb, text, confidence, quality };

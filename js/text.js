@@ -1,3 +1,5 @@
+import { locale } from './i18n.js';
+
 // Pomocné funkce pro text: bez diakritiky, malá písmena.
 export function normalize(s) {
   return String(s || '')
@@ -9,7 +11,7 @@ export function normalize(s) {
 export function formatAmount(value, currency = 'CZK') {
   if (value == null || Number.isNaN(value)) return '';
   try {
-    return new Intl.NumberFormat('cs-CZ', { style: 'currency', currency }).format(value);
+    return new Intl.NumberFormat(locale(), { style: 'currency', currency }).format(value);
   } catch {
     return `${value.toFixed(2)} ${currency}`;
   }
@@ -18,7 +20,7 @@ export function formatAmount(value, currency = 'CZK') {
 export function formatDate(iso) {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
-  return `${d}. ${m}. ${y}`;
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(y, m - 1, d));
 }
 
 export function todayISO() {
